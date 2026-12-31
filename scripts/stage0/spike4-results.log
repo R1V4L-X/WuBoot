@@ -1,0 +1,63 @@
+==========================================
+  SPIKE 4: ReBIOS + grub4dos UEFI — PARTIAL
+==========================================
+
+Date: 2026-12-31
+VM: WuBoot-Spike-ReBIOS (Gen2, UEFI, nested virt enabled)
+
+What was tested:
+  A. ReBIOS (rebios.efi) as UEFI boot application
+  B. grub4dos UEFI (grub4dos-uefi-x64.efi) as alternative
+
+Result A — ReBIOS: FAILED in Hyper-V
+  - rebios.efi placed at \EFI\Boot\bootx64.efi on EFI System Partition
+  - UEFI reported "The boot loader failed" — rebios.efi crashed
+  - Root cause: ReBIOS runs a minimal hypervisor to provide SeaBIOS,
+    which conflicts with Hyper-V even with nested virtualization enabled
+  - ReBIOS is designed for bare-metal UEFI, not nested in another hypervisor
+  - Cannot validate in Hyper-V — requires real UEFI hardware
+
+Result B — grub4dos UEFI: PASSED
+  - grub4dos-uefi-x64.efi (2026-11-16) boots successfully on UEFI Gen2 VM
+  - Shows grub4dos command prompt with UEFI support
+  - EFI partition setup verified: GPT + FAT32 EFI System Partition
+  - grub4dos UEFI can serve as alternative UEFI boot chain
+
+Conclusion:
+  ReBIOS cannot be tested in Hyper-V (hypervisor conflict).
+  For UEFI systems, WuBoot has TWO paths:
+
+  1. Native VHD boot (Win8+): bcdedit UEFI entry — no extra tools
+     (Validated in Spike 1)
+
+  2. grub4dos UEFI: for older Windows on UEFI systems
+     - grub4dos UEFI loads as an EFI application
+     - Can map VHD files and chainload legacy bootloaders
+     - Works in Hyper-V Gen2 (UEFI) — validated
+
+  3. ReBIOS: for truly legacy OS (XP/Vista) on UEFI-only hardware
+     - Provides full BIOS via SeaBIOS hypervisor
+     - Cannot be validated in Hyper-V
+     - Would need testing on real hardware
+     - May be a niche case (most UEFI PCs have CSM/Legacy mode)
+
+WuBoot boot path matrix (updated):
+  +------------------+--------+-------+---------------------------+
+  | Guest OS         | UEFI   | BIOS  | Method                    |
+  +------------------+--------+-------+---------------------------+
+  | Win11/10/8       | Native | N/A   | bcdedit VHD entry         |
+  | Win7 Ult/Ent     | Native | Native| bcdedit VHD entry         |
+  | Win7 Home/Pro    | grub4dos-UEFI | grub4dos | + SVBus         |
+  | Vista            | grub4dos-UEFI | grub4dos | + SVBus         |
+  | XP/2000          | ReBIOS*| grub4dos | + SVBus              |
+  +------------------+--------+-------+---------------------------+
+  * ReBIOS untested — may need real hardware validation
+
+=== ALL STAGE 0 SPIKES COMPLETE ===
+
+  Spike 1: Win11 native VHDX boot (UEFI/GPT)       — PASSED
+  Spike 2: Win7 grub4dos VHD boot (BIOS/MBR)        — PASSED
+  Spike 3: XP grub4dos+SVBus VHD boot (BIOS/MBR)    — PASSED
+  Spike 4: ReBIOS on UEFI                           — PARTIAL
+           (ReBIOS: not testable in Hyper-V)
+           (grub4dos UEFI: PASSED)

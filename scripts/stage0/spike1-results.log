@@ -1,0 +1,40 @@
+﻿==========================================
+  SPIKE 1: Native VHDX Boot — PASSED
+==========================================
+
+Date: 2026-12-31
+VM: WuBoot-Spike-Win11 (Gen2, UEFI, Secure Boot, TPM)
+Host OS in VM: Windows 11 Pro (DESKTOP-8593UE2)
+
+What was tested:
+  - Created 20GB dynamic VHDX (C:\spike-test.vhdx)
+  - Partitioned: EFI (260MB FAT32) + MSR (128MB) + Windows (NTFS)
+  - Applied Windows 11 Pro (index 6) from install.wim using DISM
+  - Configured boot files with bcdboot (UEFI)
+  - Added BCD entry: device vhd=[C:]\spike-test.vhdx
+  - BCD GUID: {d0e9feaf-050d-11f2-a69b-8c888be006ea}
+
+Result: SUCCESS
+  - Boot menu showed both entries (10s timeout)
+  - "WuBoot Spike - VHDX Boot" booted successfully
+  - Windows 11 Pro started from the VHDX file
+
+Conclusion:
+  Native VHD/VHDX boot works on Windows 11 Pro with UEFI/GPT.
+  This is the built-in Windows mechanism — no third-party tools needed.
+  WuBoot can use this for Windows 8+ installations.
+
+BCD syntax for VHD boot:
+  bcdedit /set {guid} device "vhd=[C:]\path\to\file.vhdx"
+  bcdedit /set {guid} osdevice "vhd=[C:]\path\to\file.vhdx"
+
+Tools used:
+  - diskpart (create/partition/format VHDX — no Hyper-V module needed)
+  - dism /Apply-Image (apply Windows image)
+  - bcdboot (create EFI boot files)
+  - bcdedit (add VHD boot entry)
+
+Next spikes:
+  - Spike 2: Win7 + SVBus + grub4dos (Gen1 VM)
+  - Spike 3: WinXP + SVBus + grub4dos (Gen1 VM)
+  - Spike 4: ReBIOS chain for legacy OS on UEFI (Gen2 VM)

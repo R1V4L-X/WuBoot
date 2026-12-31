@@ -1,0 +1,54 @@
+﻿==========================================
+  SPIKE 2: grub4dos + SVBus VHD Boot — PASSED
+==========================================
+
+Date: 2026-12-31
+VM: WuBoot-Spike-Win7 (Gen1, BIOS/MBR)
+Host OS in VM: Windows 7 Ultimate
+
+What was tested:
+  - Created 20GB dynamic VHD (C:\spike-test.vhd)
+  - Applied Win7 Ultimate image using DISM from HOST (Win7's DISM is too old)
+  - Copied grub4dos (grldr, grldr.mbr) to C:\
+  - Created menu.lst with VHD map + chainload
+  - Added BCD bootsector entry for grub4dos
+  - Installed SVBus driver (test signing enabled)
+  - Set boot menu timeout to 10 seconds
+
+Result: SUCCESS
+  - grub4dos boot menu appeared with 2 options
+  - Default option (VHD boot) auto-selected after timeout
+  - Windows 7 booted successfully from the VHD
+
+Conclusion:
+  grub4dos can map a VHD file as a virtual disk and chainload
+  Windows from it. Win7 Ultimate has native VHD boot support,
+  so it works without SVBus for Ultimate/Enterprise editions.
+
+  For Home/Pro editions, SVBus driver would be needed to provide
+  the virtual SCSI bus after grub4dos hands off to Windows.
+
+  WuBoot path for Win7:
+  - Ultimate/Enterprise: native VHD boot (like Win8+) OR grub4dos
+  - Home/Pro: grub4dos + SVBus (test signing or signed driver needed)
+
+Key learnings:
+  - Win7's built-in DISM is too old for /Apply-Image — use host DISM
+  - PowerShell Direct requires Win10+ guest (doesn't work on Win7)
+  - grub4dos menu.lst syntax: find --set-root, map, chainloader
+  - BCD bootsector entry: bcdedit /create /application bootsector
+  - Files needed on disk: grldr, grldr.mbr, menu.lst
+
+grub4dos menu.lst that worked:
+  timeout 10
+  default 0
+  title WuBoot Spike - VHD Boot (grub4dos + SVBus)
+  find --set-root /spike-test.vhd
+  map /spike-test.vhd (hd0)
+  map --hook
+  chainloader (hd0)+1
+  boot
+
+Next spikes:
+  - Spike 3: WinXP + SVBus + grub4dos (Gen1 VM)
+  - Spike 4: ReBIOS chain for legacy OS on UEFI (Gen2 VM)
