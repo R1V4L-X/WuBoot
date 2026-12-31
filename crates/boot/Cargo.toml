@@ -4,3 +4,6 @@ description = "Boot backends: native BCD, grub4dos, ReBIOS"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+
+[dependencies]
+wuboot-core = { path = "../core" }

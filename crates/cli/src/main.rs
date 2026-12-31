@@ -1,3 +1,264 @@
+use std::path::PathBuf;
+use std::process;
+
+use clap::{Parser, Subcommand};
+
+use wuboot_boot::{BootBackend, GuestInfo, InstallConfig, NativeBcdBackend};
+use wuboot_core::{Journal, SystemInfo};
+use wuboot_image::{MountedIso, VhdFormat, create_vhd};
+
+#[derive(Parser)]
+#[command(name = "wuboot", version, about = "Install Windows into a file — no repartitioning needed")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Show system info and what WuBoot can do
+    Probe,
+
+    /// Install Windows from an ISO into a VHD file
+    Install {
+        /// Path to Windows ISO
+        iso: PathBuf,
+
+        /// Edition index (from `wuboot probe` or DISM)
+        #[arg(short, long, default_value = "1")]
+        edition: u32,
+
+        /// VHD size in GB
+        #[arg(short, long, default_value = "64")]
+        size: u32,
+
+        /// Where to create the VHD file
+        #[arg(short, long, default_value = "C:\\WuBoot\\windows.vhdx")]
+        path: PathBuf,
+
+        /// Boot menu label
+        #[arg(short, long, default_value = "WuBoot Windows")]
+        label: String,
+    },
+
+    /// List WuBoot installations
+    List,
+
+    /// Remove a WuBoot installation
+    Uninstall {
+        /// Installation ID (from `wuboot list`)
+        id: String,
+    },
+}
+
 fn main() {
-    println!("WuBoot v{}", wuboot_core::version());
+    let cli = Cli::parse();
+
+    if !wuboot_core::system::is_elevated() {
+        eprintln!("Error: WuBoot requires administrator privileges.");
+        eprintln!("Run this command from an elevated (Admin) terminal.");
+        process::exit(1);
+    }
+
+    let result = match cli.command {
+        Commands::Probe => cmd_probe(),
+        Commands::Install {
+            iso,
+            edition,
+            size,
+            path,
+            label,
+        } => cmd_install(iso, edition, size, path, label),
+        Commands::List => cmd_list(),
+        Commands::Uninstall { id } => cmd_uninstall(id),
+    };
+
+    if let Err(e) = result {
+        eprintln!("Error: {e}");
+        process::exit(1);
+    }
+}
+
+fn cmd_probe() -> wuboot_core::Result<()> {
+    let system = SystemInfo::detect()?;
+
+    println!("=== WuBoot System Probe ===");
+    println!("Firmware:     {}", system.firmware);
+    println!("Architecture: {}", system.arch);
+    println!("Secure Boot:  {}", if system.secure_boot { "On" } else { "Off" });
+    println!("OS Version:   {}", system.os_version);
+
+    if system.bitlocker_volumes.is_empty() {
+        println!("BitLocker:    Not active");
+    } else {
+        println!(
+            "BitLocker:    Active on {}",
+            system.bitlocker_volumes.join(", ")
+        );
+    }
+
+    println!();
+    println!("Supported install methods:");
+    println!("  - Win 8/8.1/10/11:         Native VHDX boot");
+    println!("  - Win 7 Ultimate/Enterprise: Native VHD boot");
+    println!("  - Win 7 Home/Pro, Vista:    grub4dos (Stage 3)");
+    println!("  - XP/2000:                  grub4dos+SVBus (Stage 4)");
+
+    Ok(())
+}
+
+fn cmd_install(
+    iso: PathBuf,
+    edition_index: u32,
+    size_gb: u32,
+    vhd_path: PathBuf,
+    label: String,
+) -> wuboot_core::Result<()> {
+    let system = SystemInfo::detect()?;
+
+    // Check free space
+    let drive = vhd_path
+        .to_string_lossy()
+        .chars()
+        .next()
+        .unwrap_or('C')
+        .to_string();
+    let free = wuboot_core::system::get_free_space_gb(&drive)?;
+    if free < size_gb as u64 {
+        return Err(wuboot_core::Error::InsufficientSpace {
+            drive,
+            need_gb: size_gb as u64,
+            free_gb: free,
+        });
+    }
+
+    // Mount ISO and read editions
+    println!("Mounting ISO...");
+    let iso_mounted = MountedIso::mount(&iso)?;
+    let editions = iso_mounted.list_editions()?;
+
+    let edition = editions
+        .iter()
+        .find(|e| e.index == edition_index)
+        .ok_or(wuboot_core::Error::EditionNotFound(edition_index))?;
+
+    println!("Edition: {} (index {})", edition.name, edition.index);
+
+    // Check compatibility
+    let guest = GuestInfo {
+        edition_name: edition.name.clone(),
+        version_major: edition.version_major,
+        arch: system.arch,
+    };
+
+    let backend = NativeBcdBackend;
+    let probe = backend.probe(&system, &guest);
+
+    if !probe.can_install {
+        if let Some(reason) = &probe.reason {
+            eprintln!("Cannot install: {reason}");
+        }
+        return Ok(());
+    }
+
+    for warning in &probe.warnings {
+        println!("WARNING: {warning}");
+    }
+
+    // Determine VHD format
+    let format = if edition.version_major >= 10 {
+        VhdFormat::Vhdx
+    } else {
+        VhdFormat::Vhd
+    };
+
+    // Create VHD
+    println!("Creating {} ({size_gb} GB)...", vhd_path.display());
+    create_vhd(&vhd_path, size_gb, format)?;
+
+    // Initialize and mount VHD
+    println!("Initializing virtual disk...");
+    let vhd_drive = wuboot_image::vhd::init_vhd_disk(&vhd_path)?;
+
+    // Apply Windows image
+    println!("Applying Windows image (this may take several minutes)...");
+    let wim = iso_mounted.wim_path();
+    wuboot_image::apply_image(&wim, edition.index, &vhd_drive)?;
+
+    // Set up boot files inside VHD
+    println!("Setting up boot files...");
+    wuboot_image::dism::setup_boot(&vhd_drive)?;
+
+    // Dismount VHD before BCD changes
+    println!("Dismounting VHD...");
+    wuboot_image::vhd::dismount_vhd(&vhd_path)?;
+
+    // Create boot entry
+    println!("Adding boot menu entry...");
+    let config = InstallConfig {
+        system: &system,
+        guest: &guest,
+        vhd_path: &vhd_path,
+        label: &label,
+    };
+    let installation = backend.install(&config)?;
+
+    // Save to journal
+    let mut journal = Journal::load()?;
+    journal.add(installation.clone())?;
+
+    println!();
+    println!("Installation complete!");
+    println!("  ID:    {}", installation.id);
+    println!("  Label: {}", installation.label);
+    println!("  VHD:   {}", installation.vhd_path.display());
+    println!("  BCD:   {}", installation.bcd_id);
+    println!();
+    println!("Restart your PC to see '{}' in the boot menu.", label);
+
+    Ok(())
+}
+
+fn cmd_list() -> wuboot_core::Result<()> {
+    let journal = Journal::load()?;
+
+    if journal.installations.is_empty() {
+        println!("No WuBoot installations found.");
+        return Ok(());
+    }
+
+    println!("=== WuBoot Installations ===");
+    for inst in &journal.installations {
+        println!();
+        println!("  ID:      {}", inst.id);
+        println!("  Label:   {}", inst.label);
+        println!("  Edition: {}", inst.edition);
+        println!("  VHD:     {}", inst.vhd_path.display());
+        println!("  Method:  {}", inst.method);
+        println!("  Created: {}", inst.created);
+    }
+
+    Ok(())
+}
+
+fn cmd_uninstall(id: String) -> wuboot_core::Result<()> {
+    let mut journal = Journal::load()?;
+
+    let installation = journal
+        .find(&id)
+        .ok_or_else(|| wuboot_core::Error::InstallationNotFound(id.clone()))?
+        .clone();
+
+    println!("Removing installation: {} ({})", installation.label, installation.id);
+
+    let backend = NativeBcdBackend;
+    backend.uninstall(&installation)?;
+
+    journal.remove(&id)?;
+
+    println!("Uninstalled successfully.");
+    println!("  Removed BCD entry: {}", installation.bcd_id);
+    println!("  Deleted VHD: {}", installation.vhd_path.display());
+
+    Ok(())
 }
