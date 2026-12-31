@@ -1,0 +1,9 @@
+fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default() == "windows" {
+        let mut res = winresource::WindowsResource::new();
+        res.set_icon("icon.ico");
+        res.set("ProductName", "WuBoot");
+        res.set("FileDescription", "WuBoot — Universal Windows Installer");
+        res.compile().expect("Failed to compile Windows resources");
+    }
+}

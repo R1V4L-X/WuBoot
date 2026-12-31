@@ -14,3 +14,6 @@ wuboot-core = { path = "../core" }
 wuboot-image = { path = "../image" }
 wuboot-boot = { path = "../boot" }
 clap = { version = "4", features = ["derive"] }
+
+[build-dependencies]
+winresource = "0.1"
