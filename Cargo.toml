@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/image",
+    "crates/boot",
+    "crates/drivers",
+    "crates/cli",
+    "crates/gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/R1V4L-X/WuBoot"
+authors = ["Valentin Rizea <rizea.valentin@gmail.com>"]

@@ -1,0 +1,6 @@
+[package]
+name = "wuboot-image"
+description = "ISO/WIM reading, edition listing, VHD/VHDX creation, DISM integration"
+version.workspace = true
+edition.workspace = true
+license.workspace = true

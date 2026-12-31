@@ -1,0 +1,39 @@
+WuBoot — Universal Windows-in-File Installer
+Copyright 2026 Valentin Rizea (R1V4L-X)
+
+This product was created by Valentin Rizea as the original author
+and concept creator. If you fork, redistribute or build upon this
+work, you must preserve this notice and credit the original author.
+
+====================================================================
+
+This project uses, bundles or was inspired by the following projects.
+Each is an independent work with its own license:
+
+grub4dos — GPLv2
+  Boot loader for DOS/Windows. Used as chain-loader for legacy
+  Windows versions booting from VHD files.
+  https://github.com/chenall/grub4dos
+
+SVBus — GPLv3
+  Virtual SCSI bus driver that exposes a VHD file as a boot disk,
+  enabling Windows versions without native VHD boot support.
+  https://github.com/grub4dos/svbus
+  https://sourceforge.net/projects/svbus/
+
+ReBIOS — GPL-2.0
+  Successor to CSMWrap. Runs SeaBIOS over a minimal hypervisor on
+  UEFI-only PCs, enabling legacy BIOS operating systems to boot on
+  modern hardware.
+  https://github.com/ReBIOS-Project/ReBIOS
+
+SeaBIOS — LGPL-3.0 (bundled within ReBIOS as a separate program)
+  Open-source BIOS implementation.
+  https://www.seabios.org/
+
+UefiSeven — license TBD
+  Patches the UEFI environment to allow Windows 7 x64 to boot on
+  pure UEFI systems without CSM (video interrupt workaround).
+
+Microsoft DISM — proprietary (Windows component, not redistributed)
+  Used at runtime for applying WIM/ESD images to virtual disks.

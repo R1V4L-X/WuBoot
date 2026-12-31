@@ -1,0 +1,33 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Disk images and ISOs (large binary files)
+*.iso
+*.vhd
+*.vhdx
+*.wim
+*.esd
+*.img
+
+# Build artifacts
+*.exe
+*.dll
+*.pdb
+*.msi
+
+# Local config
+.env
+*.local

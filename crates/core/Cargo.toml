@@ -1,0 +1,6 @@
+[package]
+name = "wuboot-core"
+description = "Host detection, compatibility matrix, journal and rollback"
+version.workspace = true
+edition.workspace = true
+license.workspace = true

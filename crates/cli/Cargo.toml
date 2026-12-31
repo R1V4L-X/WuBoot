@@ -1,0 +1,9 @@
+[package]
+name = "wuboot-cli"
+description = "Command-line interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wuboot-core = { path = "../core" }
