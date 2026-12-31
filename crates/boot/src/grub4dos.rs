@@ -14,8 +14,18 @@ const GRUB4DOS_DIR: &str = "third-party\\bin\\grub4dos";
 pub struct Grub4dosBackend;
 
 impl Grub4dosBackend {
+    fn is_9x(guest: &GuestInfo) -> bool {
+        let lower = guest.edition_name.to_lowercase();
+        lower.contains("95") || lower.contains("98") || lower.contains(" me")
+            || lower.contains("9x")
+    }
+
     fn needs_svbus(guest: &GuestInfo) -> bool {
-        // NT5 (XP/2000/2003) always needs SVBus
+        // 9x is DOS-based — no SVBus (NT driver)
+        if Self::is_9x(guest) {
+            return false;
+        }
+        // NT5 (XP/2000/2003) and NT4 always need SVBus
         if guest.version_major < 6 {
             return true;
         }
@@ -23,6 +33,11 @@ impl Grub4dosBackend {
         guest.version_major == 6
             && !guest.edition_name.contains("Ultimate")
             && !guest.edition_name.contains("Enterprise")
+    }
+
+    pub fn is_experimental(guest: &GuestInfo) -> bool {
+        // 9x and NT4 are experimental
+        Self::is_9x(guest) || (guest.version_major == 4 && !Self::is_9x(guest))
     }
 
     pub fn inject_svbus_if_needed(vhd_drive: &str, guest: &GuestInfo) -> Result<()> {
@@ -42,7 +57,9 @@ impl BootBackend for Grub4dosBackend {
         let mut warnings = Vec::new();
         let needs_svbus = Self::needs_svbus(guest);
 
-        let method = if needs_svbus {
+        let method = if Self::is_9x(guest) {
+            BootMethod::Grub4dos9x
+        } else if needs_svbus {
             BootMethod::Grub4dosSvbus
         } else {
             BootMethod::Grub4dos
@@ -88,6 +105,12 @@ impl BootBackend for Grub4dosBackend {
             ));
         }
 
+        if Self::is_experimental(guest) {
+            warnings.push(
+                "EXPERIMENTAL: Windows 9x/NT4 support is experimental and may not work on all systems.".into(),
+            );
+        }
+
         if needs_svbus {
             warnings.push(
                 "SVBus driver will be injected offline. Test signing may be required.".into(),
@@ -125,7 +148,9 @@ impl BootBackend for Grub4dosBackend {
             label: config.label.to_string(),
             vhd_path: config.vhd_path.to_path_buf(),
             edition: config.guest.edition_name.clone(),
-            method: if Self::needs_svbus(config.guest) {
+            method: if Self::is_9x(config.guest) {
+                BootMethod::Grub4dos9x
+            } else if Self::needs_svbus(config.guest) {
                 BootMethod::Grub4dosSvbus
             } else {
                 BootMethod::Grub4dos

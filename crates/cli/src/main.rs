@@ -103,6 +103,7 @@ fn cmd_probe() -> wuboot_core::Result<()> {
     println!("  - Win 7 Ultimate/Enterprise: Native VHD boot");
     println!("  - Win 7 Home/Pro, Vista:     grub4dos + SVBus");
     println!("  - XP/2000/2003:               grub4dos + SVBus");
+    println!("  - 9x (95/98/ME), NT4:         grub4dos (experimental)");
 
     Ok(())
 }
@@ -178,12 +179,23 @@ fn cmd_install(
     println!("Creating {} ({size_gb} GB)...", vhd_path.display());
     create_vhd(&vhd_path, size_gb, format)?;
 
-    // Initialize and mount VHD
+    // Initialize and mount VHD — 9x needs FAT32
     println!("Initializing virtual disk...");
-    let vhd_drive = wuboot_image::vhd::init_vhd_disk(&vhd_path)?;
+    let vhd_drive = if iso_mounted.iso_type() == wuboot_image::IsoType::Win9x {
+        wuboot_image::vhd::init_vhd_disk_fat32(&vhd_path)?
+    } else {
+        wuboot_image::vhd::init_vhd_disk(&vhd_path)?
+    };
 
-    // Deploy image — NT5 uses winnt32/robocopy, NT6+ uses DISM
+    // Deploy image based on ISO type
     match iso_mounted.iso_type() {
+        wuboot_image::IsoType::Win9x => {
+            println!("Deploying Windows 9x setup files (experimental)...");
+            let setup_path = iso_mounted.win9x_setup_path()
+                .ok_or(wuboot_core::Error::NoEditions)?;
+            wuboot_image::win9x::deploy_9x(&iso_mounted.drive_letter, &setup_path, &vhd_drive)?;
+            println!("9x setup prepared. First boot will run Windows Setup.");
+        }
         wuboot_image::IsoType::Nt5 => {
             println!("Deploying NT5 setup files...");
             let i386 = iso_mounted.i386_path();
@@ -192,7 +204,7 @@ fn cmd_install(
                     println!("winnt32 failed, falling back to file copy...");
                     wuboot_image::nt5::copy_i386_to_vhd(&i386, &vhd_drive)
                 })?;
-            println!("XP setup prepared. First boot will run Windows Setup.");
+            println!("Setup prepared. First boot will run Windows Setup.");
         }
         wuboot_image::IsoType::Nt6 => {
             println!("Applying Windows image (this may take several minutes)...");
@@ -272,9 +284,9 @@ fn cmd_uninstall(id: String) -> wuboot_core::Result<()> {
     println!("Removing installation: {} ({})", installation.label, installation.id);
 
     let backend: Box<dyn BootBackend> = match installation.method {
-        wuboot_core::BootMethod::Grub4dos | wuboot_core::BootMethod::Grub4dosSvbus => {
-            Box::new(Grub4dosBackend)
-        }
+        wuboot_core::BootMethod::Grub4dos
+        | wuboot_core::BootMethod::Grub4dosSvbus
+        | wuboot_core::BootMethod::Grub4dos9x => Box::new(Grub4dosBackend),
         _ => Box::new(wuboot_boot::NativeBcdBackend),
     };
     backend.uninstall(&installation)?;

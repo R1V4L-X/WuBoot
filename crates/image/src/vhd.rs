@@ -100,6 +100,34 @@ $part.DriveLetter
     Ok(drive)
 }
 
+pub fn init_vhd_disk_fat32(path: &Path) -> Result<String> {
+    let script = format!(
+        r#"
+$vhd = Mount-VHD -Path '{}' -Passthru
+$disk = $vhd | Get-Disk
+Initialize-Disk -Number $disk.Number -PartitionStyle MBR
+$part = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter
+Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WuBoot' -Confirm:$false
+$part.DriveLetter
+"#,
+        path.to_string_lossy()
+    );
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .output()?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(Error::Vhd(format!("init VHD disk (FAT32) failed: {stderr}")));
+    }
+
+    let drive = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if drive.is_empty() {
+        return Err(Error::Vhd("init returned no drive letter".into()));
+    }
+    Ok(drive)
+}
+
 pub fn dismount_vhd(path: &Path) -> Result<()> {
     let script = format!("Dismount-VHD -Path '{}'", path.to_string_lossy());
     Command::new("powershell")

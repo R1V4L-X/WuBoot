@@ -22,6 +22,7 @@ pub enum BootMethod {
     NativeVhd,
     Grub4dos,
     Grub4dosSvbus,
+    Grub4dos9x,
     ReBios,
 }
 
@@ -68,6 +69,7 @@ impl std::fmt::Display for BootMethod {
             BootMethod::NativeVhd => write!(f, "Native VHD boot"),
             BootMethod::Grub4dos => write!(f, "grub4dos"),
             BootMethod::Grub4dosSvbus => write!(f, "grub4dos + SVBus"),
+            BootMethod::Grub4dos9x => write!(f, "grub4dos (9x, experimental)"),
             BootMethod::ReBios => write!(f, "ReBIOS"),
         }
     }

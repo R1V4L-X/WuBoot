@@ -252,12 +252,23 @@ pub async fn start_install(
     create_vhd(&vhd, vhd_size_gb, format).map_err(|e| e.to_string())?;
 
     // Initialize VHD
+    // 9x needs FAT32
     emit("init", 25, "Initializing and formatting...");
-    let vhd_drive =
-        wuboot_image::vhd::init_vhd_disk(&vhd).map_err(|e| e.to_string())?;
+    let vhd_drive = if iso.iso_type() == wuboot_image::IsoType::Win9x {
+        wuboot_image::vhd::init_vhd_disk_fat32(&vhd).map_err(|e| e.to_string())?
+    } else {
+        wuboot_image::vhd::init_vhd_disk(&vhd).map_err(|e| e.to_string())?
+    };
 
-    // Deploy image — NT5 uses winnt32/robocopy, NT6+ uses DISM
+    // Deploy image based on ISO type
     match iso.iso_type() {
+        wuboot_image::IsoType::Win9x => {
+            emit("apply", 35, "Deploying Windows 9x setup files (experimental)...");
+            let setup_path = iso.win9x_setup_path()
+                .ok_or_else(|| "No Win9x setup folder found".to_string())?;
+            wuboot_image::win9x::deploy_9x(&iso.drive_letter, &setup_path, &vhd_drive)
+                .map_err(|e| e.to_string())?;
+        }
         wuboot_image::IsoType::Nt5 => {
             emit("apply", 35, "Deploying NT5 setup files...");
             let i386 = iso.i386_path();
@@ -354,9 +365,9 @@ pub fn uninstall(id: String) -> Result<String, String> {
     let installation = journal.remove(&id).map_err(|e| e.to_string())?;
 
     let backend: Box<dyn BootBackend> = match installation.method {
-        wuboot_core::BootMethod::Grub4dos | wuboot_core::BootMethod::Grub4dosSvbus => {
-            Box::new(Grub4dosBackend)
-        }
+        wuboot_core::BootMethod::Grub4dos
+        | wuboot_core::BootMethod::Grub4dosSvbus
+        | wuboot_core::BootMethod::Grub4dos9x => Box::new(Grub4dosBackend),
         _ => Box::new(wuboot_boot::NativeBcdBackend),
     };
     backend

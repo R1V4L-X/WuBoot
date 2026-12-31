@@ -19,6 +19,8 @@ pub enum IsoType {
     Nt6,
     /// NT5 (XP, 2000, 2003) — has i386 folder
     Nt5,
+    /// Windows 9x (95, 98, ME) — DOS-based, has WIN9x CAB folder
+    Win9x,
 }
 
 #[derive(Debug, Clone)]
@@ -65,10 +67,38 @@ impl MountedIso {
     pub fn iso_type(&self) -> IsoType {
         let sources = PathBuf::from(format!("{}:\\sources", self.drive_letter));
         if sources.exists() {
-            IsoType::Nt6
-        } else {
-            IsoType::Nt5
+            return IsoType::Nt6;
         }
+
+        // Check for Win9x CAB folders
+        if self.win9x_setup_path().is_some() {
+            return IsoType::Win9x;
+        }
+
+        // Check if i386 txtsetup.sif indicates NT4
+        let i386 = self.i386_path();
+        let sif = i386.join("txtsetup.sif");
+        if let Ok(content) = std::fs::read_to_string(&sif) {
+            let lower = content.to_lowercase();
+            if lower.contains("windows nt") && !lower.contains("windows nt 5")
+                && !lower.contains("windows xp") && !lower.contains("windows 2000")
+                && !lower.contains("windows server 2003")
+            {
+                return IsoType::Nt5; // NT4 uses same flow as NT5
+            }
+        }
+
+        IsoType::Nt5
+    }
+
+    pub fn win9x_setup_path(&self) -> Option<PathBuf> {
+        for folder in &["WIN98", "WIN9X", "WIN95", "WINME"] {
+            let p = PathBuf::from(format!("{}:\\{folder}", self.drive_letter));
+            if p.exists() {
+                return Some(p);
+            }
+        }
+        None
     }
 
     pub fn wim_path(&self) -> PathBuf {
@@ -91,6 +121,7 @@ impl MountedIso {
         match self.iso_type() {
             IsoType::Nt6 => self.list_editions_nt6(),
             IsoType::Nt5 => self.list_editions_nt5(),
+            IsoType::Win9x => self.list_editions_9x(),
         }
     }
 
@@ -114,6 +145,21 @@ impl MountedIso {
             return Err(Error::NoEditions);
         }
         Ok(editions)
+    }
+
+    fn list_editions_9x(&self) -> Result<Vec<Edition>> {
+        let setup_path = self
+            .win9x_setup_path()
+            .ok_or(Error::NoEditions)?;
+        let (name, version) = detect_9x_version(&setup_path);
+
+        Ok(vec![Edition {
+            index: 1,
+            name,
+            description: "DOS-based, FAT32".to_string(),
+            size_bytes: 0,
+            version_major: version,
+        }])
     }
 
     fn list_editions_nt5(&self) -> Result<Vec<Edition>> {
@@ -218,6 +264,35 @@ fn parse_major_version(version: &str) -> u32 {
         .unwrap_or(10)
 }
 
+fn detect_9x_version(setup_path: &Path) -> (String, u32) {
+    let folder = setup_path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_uppercase();
+
+    match folder.as_str() {
+        "WIN95" => ("Windows 95".to_string(), 4),
+        "WIN98" => ("Windows 98".to_string(), 4),
+        "WINME" => ("Windows ME".to_string(), 4),
+        "WIN9X" => {
+            // Try to distinguish 95 vs 98 from SETUP.TXT or VERSION.TXT
+            let setup_txt = setup_path.join("SETUP.TXT");
+            if let Ok(content) = std::fs::read_to_string(&setup_txt) {
+                let lower = content.to_lowercase();
+                if lower.contains("windows 98") {
+                    return ("Windows 98".to_string(), 4);
+                }
+                if lower.contains("windows 95") {
+                    return ("Windows 95".to_string(), 4);
+                }
+            }
+            ("Windows 9x".to_string(), 4)
+        }
+        _ => ("Windows 9x".to_string(), 4),
+    }
+}
+
 fn detect_nt5_version(i386_path: &Path) -> (String, u32) {
     // Try to read the product name from txtsetup.sif
     let sif = i386_path.join("txtsetup.sif");
@@ -249,6 +324,14 @@ fn detect_nt5_version(i386_path: &Path) -> (String, u32) {
             if content.contains("55274") || content.contains("69713") {
                 return ("Windows XP Home".to_string(), 5);
             }
+        }
+    }
+
+    // Check for NT4 in txtsetup.sif
+    if let Ok(content) = std::fs::read_to_string(&sif) {
+        let lower = content.to_lowercase();
+        if lower.contains("windows nt") && !lower.contains("windows nt 5") {
+            return ("Windows NT 4.0".to_string(), 4);
         }
     }
 
