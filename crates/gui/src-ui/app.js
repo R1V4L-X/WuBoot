@@ -1,14 +1,14 @@
 // WuBoot — Wizard controller
 const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
 
 let currentStep = 1;
 const totalSteps = 5;
 
-// App state
 const state = {
   isoPath: '',
   isoInfo: null,
-  selectedEdition: '',
+  selectedEdition: null,
   vhdPath: '',
   vhdSizeGb: 64,
   systemInfo: null,
@@ -18,26 +18,29 @@ const state = {
 // ── Initialization ──────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Load version
   try {
     const version = await invoke('get_version');
     document.getElementById('version-label').textContent = `v${version}`;
   } catch (_) {}
 
-  // Load system info
   try {
     state.systemInfo = await invoke('get_system_info');
   } catch (_) {}
 
-  // Detect preferred color scheme
   if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
 
-  // Set default VHD path
-  const userProfile = 'C:\\WuBoot';
-  state.vhdPath = `${userProfile}\\windows.vhdx`;
+  state.vhdPath = 'C:\\WuBoot\\windows.vhdx';
   document.getElementById('vhd-path').value = state.vhdPath;
+
+  // Listen for install progress events from backend
+  try {
+    await listen('install-progress', (event) => {
+      const { percent, message } = event.payload;
+      setProgress(percent, message);
+    });
+  } catch (_) {}
 
   updateNavButtons();
 });
@@ -69,27 +72,23 @@ function goBack() {
 }
 
 function setStep(step) {
-  // Mark previous steps as completed
   for (let i = 1; i < step; i++) {
     const el = document.querySelector(`.step[data-step="${i}"]`);
     el.classList.remove('active');
     el.classList.add('completed');
   }
 
-  // Mark current step as active
   for (let i = step; i <= totalSteps; i++) {
     const el = document.querySelector(`.step[data-step="${i}"]`);
     el.classList.remove('completed', 'active');
     if (i === step) el.classList.add('active');
   }
 
-  // Show the right page
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(`page-${step}`).classList.add('active');
 
   currentStep = step;
 
-  // Page-specific setup
   if (step === 2) populateEditions();
   if (step === 3) loadDiskSpace();
   if (step === 4) populateReview();
@@ -131,7 +130,6 @@ function updateNavButtons() {
     nextBtn.classList.remove('btn-install');
   }
 
-  // Enable/disable next based on requirements
   switch (currentStep) {
     case 1:
       nextBtn.disabled = !state.isoPath;
@@ -156,9 +154,9 @@ async function browseIso() {
       state.isoPath = path;
       document.getElementById('iso-path').value = path;
 
-      // Read ISO info
       try {
         state.isoInfo = await invoke('read_iso_info', { path });
+        state.selectedEdition = null;
         checkWarnings();
       } catch (e) {
         showWarning('warnings-1', 'error', `Could not read ISO: ${e}`);
@@ -179,13 +177,13 @@ function checkWarnings() {
   if (state.systemInfo) {
     if (state.systemInfo.bitlocker_active) {
       showWarning('warnings-1', 'warn',
-        'BitLocker is active on this system. Boot configuration changes may require the recovery key.');
+        'BitLocker is active. Boot configuration changes may require the recovery key.');
     }
-    if (state.systemInfo.secure_boot && state.isoInfo) {
-      const build = parseInt(state.isoInfo.build_number);
-      if (build < 10240) {
+    if (state.systemInfo.secure_boot && state.isoInfo?.editions?.length) {
+      const major = state.isoInfo.editions[0].version_major;
+      if (major < 10) {
         showWarning('warnings-1', 'warn',
-          'Secure Boot is enabled but this ISO predates Windows 10. The VHD boot may require Secure Boot to be disabled.');
+          'Secure Boot is on but this ISO predates Windows 10. VHD boot may require Secure Boot to be disabled.');
       }
     }
   }
@@ -199,19 +197,22 @@ function populateEditions() {
 
   if (!state.isoInfo) return;
 
-  // ISO summary
   document.getElementById('iso-name').textContent = state.isoPath.split('\\').pop();
   document.getElementById('iso-arch').textContent = state.isoInfo.architecture;
-  document.getElementById('iso-build').textContent = state.isoInfo.build_number;
+  document.getElementById('iso-build').textContent = state.isoInfo.editions.length + ' editions';
   document.getElementById('iso-size').textContent = formatBytes(state.isoInfo.size_bytes);
 
   state.isoInfo.editions.forEach(edition => {
     const div = document.createElement('div');
-    div.className = 'edition-option' + (state.selectedEdition === edition ? ' selected' : '');
+    const isSelected = state.selectedEdition?.index === edition.index;
+    div.className = 'edition-option' + (isSelected ? ' selected' : '');
     div.tabIndex = 0;
     div.innerHTML = `
       <div class="edition-radio"></div>
-      <span class="edition-name">${edition}</span>
+      <div class="edition-info">
+        <span class="edition-name">${edition.name}</span>
+        <span class="edition-desc">${edition.description || ''}</span>
+      </div>
     `;
     div.addEventListener('click', () => selectEdition(edition));
     div.addEventListener('keydown', e => {
@@ -223,8 +224,8 @@ function populateEditions() {
 
 function selectEdition(edition) {
   state.selectedEdition = edition;
-  document.querySelectorAll('.edition-option').forEach(el => {
-    el.classList.toggle('selected', el.querySelector('.edition-name').textContent === edition);
+  document.querySelectorAll('.edition-option').forEach((el, i) => {
+    el.classList.toggle('selected', state.isoInfo.editions[i].index === edition.index);
   });
   updateNavButtons();
 }
@@ -281,9 +282,9 @@ function updateSpaceBar() {
   warnings.style.display = 'none';
 
   if (vhd > free) {
-    showWarning('warnings-3', 'error', `Not enough disk space. The VHD needs ${formatBytes(vhd)} but only ${formatBytes(free)} is available.`);
+    showWarning('warnings-3', 'error', `Not enough space. Need ${formatBytes(vhd)} but only ${formatBytes(free)} available.`);
   } else if (vhd > free * 0.8) {
-    showWarning('warnings-3', 'warn', `This VHD will use most of the available disk space. Consider a smaller size or a different drive.`);
+    showWarning('warnings-3', 'warn', `This VHD will use most of the available space. Consider a smaller size or different drive.`);
   }
 }
 
@@ -291,7 +292,7 @@ function updateSpaceBar() {
 
 function populateReview() {
   document.getElementById('review-iso').textContent = state.isoPath.split('\\').pop() || '—';
-  document.getElementById('review-edition').textContent = state.selectedEdition || '—';
+  document.getElementById('review-edition').textContent = state.selectedEdition?.name || '—';
   document.getElementById('review-arch').textContent = state.isoInfo?.architecture || '—';
   document.getElementById('review-vhd').textContent = state.vhdPath || '—';
   document.getElementById('review-size').textContent = `${state.vhdSizeGb} GB`;
@@ -311,35 +312,15 @@ function populateReview() {
 async function startInstall() {
   setStep(5);
 
-  const stages = [
-    { pct: 5, msg: 'Creating virtual hard disk…' },
-    { pct: 15, msg: 'Formatting VHD…' },
-    { pct: 25, msg: 'Mounting Windows ISO…' },
-    { pct: 40, msg: 'Applying Windows image…' },
-    { pct: 70, msg: 'Applying Windows image… (this may take a while)' },
-    { pct: 85, msg: 'Configuring boot entry…' },
-    { pct: 95, msg: 'Finalizing…' },
-  ];
-
   try {
-    const result = await invoke('start_install', {
+    await invoke('start_install', {
       isoPath: state.isoPath,
-      edition: state.selectedEdition,
+      editionIndex: state.selectedEdition.index,
       vhdPath: state.vhdPath,
       vhdSizeGb: state.vhdSizeGb,
+      label: `WuBoot ${state.selectedEdition.name}`,
     });
 
-    // Simulate progress (real implementation will use events)
-    for (const stage of stages) {
-      await sleep(600);
-      setProgress(stage.pct, stage.msg);
-    }
-
-    await sleep(400);
-    setProgress(100, 'Done!');
-    await sleep(300);
-
-    // Show completion
     document.getElementById('install-progress').style.display = 'none';
     document.getElementById('install-done').style.display = '';
 
@@ -378,8 +359,4 @@ function formatBytes(bytes) {
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   const val = (bytes / Math.pow(1024, i)).toFixed(i > 1 ? 1 : 0);
   return `${val} ${units[i]}`;
-}
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
 }

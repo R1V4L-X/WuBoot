@@ -12,8 +12,10 @@ fn main() {
             commands::read_iso_info,
             commands::browse_vhd_location,
             commands::get_system_info,
-            commands::start_install,
             commands::get_disk_space,
+            commands::start_install,
+            commands::list_installations,
+            commands::uninstall,
         ])
         .run(tauri::generate_context!())
         .expect("failed to run WuBoot");
