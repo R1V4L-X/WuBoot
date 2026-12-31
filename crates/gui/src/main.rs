@@ -1,3 +1,20 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod commands;
+
 fn main() {
-    println!("WuBoot GUI v{} — not yet implemented", wuboot_core::version());
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_shell::init())
+        .invoke_handler(tauri::generate_handler![
+            commands::get_version,
+            commands::browse_iso,
+            commands::read_iso_info,
+            commands::browse_vhd_location,
+            commands::get_system_info,
+            commands::start_install,
+            commands::get_disk_space,
+        ])
+        .run(tauri::generate_context!())
+        .expect("failed to run WuBoot");
 }

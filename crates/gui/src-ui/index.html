@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WuBoot</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Titlebar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-brand">
+        <svg class="titlebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18"/>
+          <path d="M9 21V9"/>
+        </svg>
+        <span>WuBoot</span>
+      </div>
+      <div class="titlebar-controls">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sidebar steps -->
+    <nav class="sidebar">
+      <ol class="steps">
+        <li class="step active" data-step="1">
+          <div class="step-indicator">1</div>
+          <div class="step-label">Welcome</div>
+        </li>
+        <li class="step" data-step="2">
+          <div class="step-indicator">2</div>
+          <div class="step-label">Edition</div>
+        </li>
+        <li class="step" data-step="3">
+          <div class="step-indicator">3</div>
+          <div class="step-label">Storage</div>
+        </li>
+        <li class="step" data-step="4">
+          <div class="step-indicator">4</div>
+          <div class="step-label">Review</div>
+        </li>
+        <li class="step" data-step="5">
+          <div class="step-indicator">5</div>
+          <div class="step-label">Install</div>
+        </li>
+      </ol>
+      <div class="sidebar-footer">
+        <span class="version" id="version-label">v0.1.0</span>
+      </div>
+    </nav>
+
+    <!-- Main content area -->
+    <main class="content">
+      <!-- Step 1: Welcome -->
+      <section class="page active" id="page-1">
+        <div class="page-inner">
+          <div class="hero">
+            <svg class="hero-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="6" y="6" width="52" height="52" rx="8"/>
+              <path d="M6 20h52"/>
+              <path d="M20 56V20"/>
+              <circle cx="13" cy="13" r="2" fill="currentColor" stroke="none"/>
+              <circle cx="20" cy="13" r="2" fill="currentColor" stroke="none"/>
+              <circle cx="27" cy="13" r="2" fill="currentColor" stroke="none"/>
+              <path d="M32 32l8 8-8 8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M40 40H28" stroke-linecap="round"/>
+            </svg>
+            <h1>WuBoot</h1>
+            <p class="hero-subtitle">Install Windows into a file — no repartitioning needed</p>
+          </div>
+
+          <div class="info-cards">
+            <div class="info-card">
+              <div class="info-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div>
+                <strong>Safe</strong>
+                <p>Your existing OS and data stay untouched. Everything goes into a VHD file.</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14.899A7 7 0 1115.71 8h1.79a4.5 4.5 0 012.5 8.242"/><path d="M12 12v9"/><path d="M8 17l4 4 4-4"/></svg>
+              </div>
+              <div>
+                <strong>Easy</strong>
+                <p>Pick an ISO, choose an edition, and install. That's it.</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1018 0 9 9 0 00-18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a15.3 15.3 0 014 9 15.3 15.3 0 01-4 9 15.3 15.3 0 01-4-9 15.3 15.3 0 014-9z"/></svg>
+              </div>
+              <div>
+                <strong>Universal</strong>
+                <p>Works with Windows XP through Windows 11, BIOS and UEFI.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="iso-select">
+            <label class="field-label">Select a Windows ISO to get started</label>
+            <div class="file-input-row">
+              <input type="text" id="iso-path" class="file-input" placeholder="No file selected" readonly>
+              <button class="btn btn-primary" onclick="browseIso()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+                Browse…
+              </button>
+            </div>
+          </div>
+
+          <div class="warnings" id="warnings-1" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- Step 2: Edition -->
+      <section class="page" id="page-2">
+        <div class="page-inner">
+          <h2>Select Windows Edition</h2>
+          <p class="page-desc">Choose which edition to install from your ISO.</p>
+
+          <div class="iso-summary" id="iso-summary">
+            <div class="iso-detail"><span class="detail-label">File</span><span id="iso-name">—</span></div>
+            <div class="iso-detail"><span class="detail-label">Architecture</span><span id="iso-arch">—</span></div>
+            <div class="iso-detail"><span class="detail-label">Build</span><span id="iso-build">—</span></div>
+            <div class="iso-detail"><span class="detail-label">Size</span><span id="iso-size">—</span></div>
+          </div>
+
+          <label class="field-label">Available editions</label>
+          <div class="edition-list" id="edition-list"></div>
+        </div>
+      </section>
+
+      <!-- Step 3: Storage -->
+      <section class="page" id="page-3">
+        <div class="page-inner">
+          <h2>Storage Settings</h2>
+          <p class="page-desc">Choose where to create the virtual hard disk and how large it should be.</p>
+
+          <div class="form-group">
+            <label class="field-label">VHD file location</label>
+            <div class="file-input-row">
+              <input type="text" id="vhd-path" class="file-input" placeholder="C:\WuBoot\windows.vhdx" readonly>
+              <button class="btn btn-secondary" onclick="browseVhd()">Change…</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label">Virtual disk size</label>
+            <div class="slider-row">
+              <input type="range" id="vhd-size" class="slider" min="20" max="200" value="64" oninput="updateSizeLabel()">
+              <span class="slider-value" id="vhd-size-label">64 GB</span>
+            </div>
+            <div class="slider-hints">
+              <span>20 GB (min)</span>
+              <span>200 GB</span>
+            </div>
+          </div>
+
+          <div class="disk-space-info" id="disk-space-info">
+            <div class="space-bar-container">
+              <div class="space-bar">
+                <div class="space-bar-used" id="space-bar-used"></div>
+                <div class="space-bar-vhd" id="space-bar-vhd"></div>
+              </div>
+              <div class="space-labels">
+                <span><span class="dot dot-used"></span> Used space</span>
+                <span><span class="dot dot-vhd"></span> WuBoot VHD</span>
+                <span><span class="dot dot-free"></span> Remaining free</span>
+              </div>
+            </div>
+            <div class="space-numbers">
+              <span id="space-free">— free</span>
+              <span id="space-total">of —</span>
+            </div>
+          </div>
+
+          <div class="warnings" id="warnings-3" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- Step 4: Review -->
+      <section class="page" id="page-4">
+        <div class="page-inner">
+          <h2>Review &amp; Confirm</h2>
+          <p class="page-desc">Double-check everything before installing.</p>
+
+          <div class="review-card">
+            <div class="review-row">
+              <span class="review-label">Windows ISO</span>
+              <span class="review-value" id="review-iso">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-label">Edition</span>
+              <span class="review-value" id="review-edition">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-label">Architecture</span>
+              <span class="review-value" id="review-arch">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-label">VHD location</span>
+              <span class="review-value" id="review-vhd">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-label">VHD size</span>
+              <span class="review-value" id="review-size">—</span>
+            </div>
+            <div class="review-row">
+              <span class="review-label">Host firmware</span>
+              <span class="review-value" id="review-firmware">—</span>
+            </div>
+          </div>
+
+          <div class="safety-notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 8v4"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/>
+            </svg>
+            <div>
+              <strong>What will happen</strong>
+              <p>WuBoot will create a VHD file and install Windows into it. A new boot menu entry will be added so you can choose which Windows to start. Your current OS and files will <em>not</em> be modified.</p>
+            </div>
+          </div>
+
+          <div class="warnings" id="warnings-4" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- Step 5: Progress -->
+      <section class="page" id="page-5">
+        <div class="page-inner">
+          <div id="install-progress" class="progress-container">
+            <div class="progress-spinner">
+              <svg viewBox="0 0 50 50" class="spinner">
+                <circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="80 50" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h2 id="progress-title">Installing…</h2>
+            <p class="progress-message" id="progress-message">Preparing virtual hard disk…</p>
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+            </div>
+            <span class="progress-percent" id="progress-percent">0%</span>
+          </div>
+
+          <div id="install-done" class="done-container" style="display: none;">
+            <div class="done-icon">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
+                <circle cx="32" cy="32" r="28"/>
+                <path d="M20 32l8 8 16-16" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h2>Installation Complete</h2>
+            <p class="done-message">Windows has been installed into the VHD file. Restart your computer and select the new entry from the boot menu.</p>
+            <button class="btn btn-primary btn-lg" onclick="window.close()">Close WuBoot</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom navigation -->
+    <footer class="nav-bar">
+      <button class="btn btn-ghost" id="btn-back" onclick="goBack()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <div class="nav-spacer"></div>
+      <button class="btn btn-primary btn-next" id="btn-next" onclick="goNext()" disabled>
+        Next
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+      </button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
