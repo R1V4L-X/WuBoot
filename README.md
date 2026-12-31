@@ -2,7 +2,7 @@
 
 Install any version of Windows into a virtual disk file, with a boot menu entry, **no repartitioning**. Uninstall = delete the entry and the file.
 
-> **Status:** Stage 0 — validating boot methods in VMs before writing any product code.
+> **Status:** Alpha — CLI and GUI functional for Windows 95 through Windows 11. Download from [Releases](https://github.com/R1V4L-X/WuBoot/releases).
 
 ## What is this?
 
@@ -20,7 +20,7 @@ There are three separate problems, not one:
 
 The right method depends on the combination of **host firmware × guest version × architecture × disk controller**, not just the Windows version. WuBoot detects the combination and either handles it or explains clearly why it can't.
 
-## Planned version support
+## Version support
 
 | Guest | Method | Format |
 |---|---|---|
@@ -29,28 +29,32 @@ The right method depends on the combination of **host firmware × guest version 
 | Windows 7 Home/Pro/Starter | grub4dos + SVBus | Fixed VHD |
 | Vista, Server 2008 | grub4dos + SVBus | Fixed VHD |
 | 2000, XP, Server 2003 | grub4dos + SVBus | Fixed VHD |
-| 9x, NT4 | Research | TBD |
+| 95, 98, ME, NT4 | grub4dos (experimental) | Fixed VHD (FAT32) |
 
 UEFI-only PCs with legacy guests: **ReBIOS** (SeaBIOS over a minimal hypervisor).
 
 ## Roadmap
 
-| Stage | Content |
-|---|---|
-| **0** | Spike in VMs: validate each boot method with reproducible steps |
-| 1 | CLI for Windows 8–11 and 7 Ultimate/Enterprise (install + uninstall) |
-| 2 | GUI (WebView2 / Tauri) |
-| 3 | Windows 7 Home/Pro, Vista |
-| 4 | XP, 2000, 2003, including ReBIOS |
-| 5 | 9x, NT4 — only if research shows a viable path |
+| Stage | Content | Status |
+|---|---|---|
+| 0 | Spike in VMs: validate each boot method with reproducible steps | Done |
+| 1 | CLI with probe/install/list/uninstall | Done |
+| 2 | GUI (WebView2 via wry) | Done |
+| 3 | Windows 7 Home/Pro, Vista (grub4dos + SVBus) | Done |
+| 4 | XP, 2000, 2003 (grub4dos + SVBus) | Done |
+| 5 | 9x (95/98/ME), NT4 (experimental) | Done |
 
 ## Building
 
-Requires [Rust](https://rustup.rs/) (stable). No product code yet — Stage 0 uses PowerShell scripts for Hyper-V spike testing.
+Requires [Rust](https://rustup.rs/) (stable) and Windows 10/11 with WebView2 runtime.
 
 ```
-cargo build
+cargo build --release
 ```
+
+Produces two binaries in `target/release/`:
+- `wuboot.exe` — command-line interface
+- `wuboot-gui.exe` — graphical installer wizard (WebView2)
 
 ## Project structure
 
@@ -61,7 +65,7 @@ crates/
   boot/      — backends: native (BCD), grub4dos, rebios
   drivers/   — offline driver injection (SVBus, AHCI, NVMe)
   cli/       — command-line interface
-  gui/       — graphical interface (after CLI is stable)
+  gui/       — graphical interface (WebView2 via wry)
 scripts/
   stage0/    — Hyper-V spike scripts for Stage 0
 third-party/ — instructions for obtaining SVBus, grub4dos, ReBIOS

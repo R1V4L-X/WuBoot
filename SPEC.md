@@ -9,8 +9,8 @@ Marcaje: **[verificat]** = găsit într-o sursă (lista de la final); **[de test
 Din Windows-ul curent, utilizatorul instalează alt Windows într-un fișier de disc virtual, cu intrare în meniul de boot, fără repartiționare. Dezinstalarea = șterge intrarea și fișierul.
 
 - Cerut de autor: suport pentru **toate edițiile și versiunile** de Windows, cu bootloader propriu unde nu există suport nativ.
-- Propus: Rust. Interfața (WebView2 sau alta) nu e decisă.
-- Nedecis: ordinea versiunilor, licența și modelul de distribuție, cât de departe în trecut.
+- Rust + WebView2 (wry). GUI: wizard în 5 pași, frontend HTML/CSS/JS embedded în binar.
+- Licență: Apache 2.0. Suport complet de la Windows 95 la Windows 11.
 
 ## 2. Ideea centrală
 

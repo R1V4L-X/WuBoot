@@ -6,7 +6,7 @@ Universal Windows-in-file installer (Wubi-style). Installs any Windows version i
 ## Language and tooling
 - Rust (stable), workspace in `crates/`
 - Stage 0 spike scripts: PowerShell, targeting Hyper-V VMs only
-- GUI: WebView2 / Tauri (future)
+- GUI: WebView2 (wry + tao), frontend embedded via include_str!
 
 ## Safety rules — NEVER violate
 - Never modify the host PC's BCD, boot configuration, or disk layout
