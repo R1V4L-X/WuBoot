@@ -1,9 +1,11 @@
 mod native;
+pub mod grub4dos;
 
 use std::path::Path;
 use wuboot_core::{Installation, ProbeResult, Result, SystemInfo};
 
 pub use native::NativeBcdBackend;
+pub use grub4dos::Grub4dosBackend;
 
 pub struct GuestInfo {
     pub edition_name: String,
@@ -26,11 +28,20 @@ pub trait BootBackend {
 }
 
 pub fn select_backend(system: &SystemInfo, guest: &GuestInfo) -> Box<dyn BootBackend> {
+    // Try native BCD first (Win8+ VHDX, Win7 Ultimate/Enterprise VHD)
     let native = NativeBcdBackend;
     let probe = native.probe(system, guest);
     if probe.can_install {
         return Box::new(native);
     }
-    // Stage 1 only supports native BCD
+
+    // Fall back to grub4dos (Win7 Home/Pro, Vista)
+    let g4d = Grub4dosBackend;
+    let probe = g4d.probe(system, guest);
+    if probe.can_install {
+        return Box::new(g4d);
+    }
+
+    // No suitable backend — return native so probe explains why
     Box::new(native)
 }

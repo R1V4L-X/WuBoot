@@ -7,3 +7,4 @@ license.workspace = true
 
 [dependencies]
 wuboot-core = { path = "../core" }
+wuboot-drivers = { path = "../drivers" }

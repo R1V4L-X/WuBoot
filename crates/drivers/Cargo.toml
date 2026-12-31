@@ -4,3 +4,6 @@ description = "Offline driver injection (SVBus, AHCI, NVMe)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+
+[dependencies]
+wuboot-core = { path = "../core" }

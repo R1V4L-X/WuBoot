@@ -3,7 +3,7 @@ use std::process;
 
 use clap::{Parser, Subcommand};
 
-use wuboot_boot::{BootBackend, GuestInfo, InstallConfig, NativeBcdBackend};
+use wuboot_boot::{BootBackend, Grub4dosBackend, GuestInfo, InstallConfig, select_backend};
 use wuboot_core::{Journal, SystemInfo};
 use wuboot_image::{MountedIso, VhdFormat, create_vhd};
 
@@ -99,10 +99,10 @@ fn cmd_probe() -> wuboot_core::Result<()> {
 
     println!();
     println!("Supported install methods:");
-    println!("  - Win 8/8.1/10/11:         Native VHDX boot");
+    println!("  - Win 8/8.1/10/11:          Native VHDX boot");
     println!("  - Win 7 Ultimate/Enterprise: Native VHD boot");
-    println!("  - Win 7 Home/Pro, Vista:    grub4dos (Stage 3)");
-    println!("  - XP/2000:                  grub4dos+SVBus (Stage 4)");
+    println!("  - Win 7 Home/Pro, Vista:     grub4dos + SVBus");
+    println!("  - XP/2000:                   grub4dos + SVBus (Stage 4)");
 
     Ok(())
 }
@@ -151,7 +151,7 @@ fn cmd_install(
         arch: system.arch,
     };
 
-    let backend = NativeBcdBackend;
+    let backend = select_backend(&system, &guest);
     let probe = backend.probe(&system, &guest);
 
     if !probe.can_install {
@@ -165,11 +165,13 @@ fn cmd_install(
         println!("WARNING: {warning}");
     }
 
-    // Determine VHD format
-    let format = if edition.version_major >= 10 {
-        VhdFormat::Vhdx
-    } else {
-        VhdFormat::Vhd
+    println!("Boot method: {}", probe.method);
+
+    // grub4dos requires fixed-size VHD to avoid fragmentation
+    let format = match backend.name() {
+        "grub4dos" => VhdFormat::Vhd,
+        _ if edition.version_major >= 10 => VhdFormat::Vhdx,
+        _ => VhdFormat::Vhd,
     };
 
     // Create VHD
@@ -184,6 +186,11 @@ fn cmd_install(
     println!("Applying Windows image (this may take several minutes)...");
     let wim = iso_mounted.wim_path();
     wuboot_image::apply_image(&wim, edition.index, &vhd_drive)?;
+
+    // Inject SVBus driver if needed (Win7 Home/Pro, Vista)
+    if backend.name() == "grub4dos" {
+        Grub4dosBackend::inject_svbus_if_needed(&vhd_drive, &guest)?;
+    }
 
     // Set up boot files inside VHD
     println!("Setting up boot files...");
@@ -251,7 +258,12 @@ fn cmd_uninstall(id: String) -> wuboot_core::Result<()> {
 
     println!("Removing installation: {} ({})", installation.label, installation.id);
 
-    let backend = NativeBcdBackend;
+    let backend: Box<dyn BootBackend> = match installation.method {
+        wuboot_core::BootMethod::Grub4dos | wuboot_core::BootMethod::Grub4dosSvbus => {
+            Box::new(Grub4dosBackend)
+        }
+        _ => Box::new(wuboot_boot::NativeBcdBackend),
+    };
     backend.uninstall(&installation)?;
 
     journal.remove(&id)?;

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use std::path::PathBuf;
 
-use wuboot_boot::{BootBackend, GuestInfo, InstallConfig, NativeBcdBackend};
+use wuboot_boot::{BootBackend, Grub4dosBackend, GuestInfo, InstallConfig, select_backend};
 use wuboot_core::{Journal, SystemInfo};
 use wuboot_image::{MountedIso, VhdFormat, create_vhd};
 
@@ -231,17 +231,18 @@ pub async fn start_install(
         arch: system.arch,
     };
 
-    // Probe compatibility
-    let backend = NativeBcdBackend;
+    // Probe compatibility — auto-select grub4dos for Win7 Home/Pro, Vista
+    let backend = select_backend(&system, &guest);
     let probe = backend.probe(&system, &guest);
     if !probe.can_install {
         return Err(probe.reason.unwrap_or_else(|| "Not supported".into()));
     }
 
-    let format = if edition.version_major >= 10 {
-        VhdFormat::Vhdx
-    } else {
-        VhdFormat::Vhd
+    // grub4dos requires fixed-size VHD to avoid fragmentation errors
+    let format = match backend.name() {
+        "grub4dos" => VhdFormat::Vhd,
+        _ if edition.version_major >= 10 => VhdFormat::Vhdx,
+        _ => VhdFormat::Vhd,
     };
 
     let vhd = PathBuf::from(&vhd_path);
@@ -260,6 +261,13 @@ pub async fn start_install(
     let wim = iso.wim_path();
     wuboot_image::apply_image(&wim, edition.index, &vhd_drive)
         .map_err(|e| e.to_string())?;
+
+    // Inject SVBus driver if needed (Win7 Home/Pro, Vista)
+    if backend.name() == "grub4dos" {
+        emit("svbus", 75, "Injecting SVBus driver...");
+        Grub4dosBackend::inject_svbus_if_needed(&vhd_drive, &guest)
+            .map_err(|e| e.to_string())?;
+    }
 
     // Boot files
     emit("boot", 80, "Setting up boot files...");
@@ -332,7 +340,12 @@ pub fn uninstall(id: String) -> Result<String, String> {
     let mut journal = Journal::load().map_err(|e| e.to_string())?;
     let installation = journal.remove(&id).map_err(|e| e.to_string())?;
 
-    let backend = NativeBcdBackend;
+    let backend: Box<dyn BootBackend> = match installation.method {
+        wuboot_core::BootMethod::Grub4dos | wuboot_core::BootMethod::Grub4dosSvbus => {
+            Box::new(Grub4dosBackend)
+        }
+        _ => Box::new(wuboot_boot::NativeBcdBackend),
+    };
     backend
         .uninstall(&installation)
         .map_err(|e| e.to_string())?;
