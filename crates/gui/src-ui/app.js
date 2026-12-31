@@ -1,6 +1,26 @@
-// WuBoot — Wizard controller
-const { invoke } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
+// WuBoot — Wizard controller (WebView2 IPC)
+
+// ── IPC bridge ─────────────────────────────────────────────────
+window.__wuboot_pending = {};
+
+window.__wuboot_respond = function(id, response) {
+  const p = window.__wuboot_pending[id];
+  if (!p) return;
+  delete window.__wuboot_pending[id];
+  if (response && response.ok) {
+    p.resolve(response.data);
+  } else {
+    p.reject(response && response.error ? response.error : 'Unknown error');
+  }
+};
+
+function invoke(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const id = '' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    window.__wuboot_pending[id] = { resolve, reject };
+    window.ipc.postMessage(JSON.stringify({ cmd, args: args || {}, id }));
+  });
+}
 
 let currentStep = 1;
 const totalSteps = 5;
@@ -34,16 +54,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   state.vhdPath = 'C:\\WuBoot\\windows.vhdx';
   document.getElementById('vhd-path').value = state.vhdPath;
 
-  // Listen for install progress events from backend
-  try {
-    await listen('install-progress', (event) => {
-      const { percent, message } = event.payload;
-      setProgress(percent, message);
-    });
-  } catch (_) {}
-
   updateNavButtons();
+  autoResize();
 });
+
+async function autoResize() {
+  await new Promise(r => setTimeout(r, 50));
+  const app = document.getElementById('app');
+  const w = Math.max(app.scrollWidth, 700);
+  const h = Math.max(app.scrollHeight, 520);
+  try {
+    await invoke('resize_window', { width: w, height: h });
+  } catch (_) {}
+}
 
 // ── Theme toggle ────────────────────────────────────────────────
 
@@ -311,6 +334,7 @@ function populateReview() {
 
 async function startInstall() {
   setStep(5);
+  setProgress(0, 'Starting installation...');
 
   try {
     await invoke('start_install', {
