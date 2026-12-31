@@ -256,22 +256,35 @@ pub async fn start_install(
     let vhd_drive =
         wuboot_image::vhd::init_vhd_disk(&vhd).map_err(|e| e.to_string())?;
 
-    // Apply image
-    emit("apply", 35, "Applying Windows image (this may take several minutes)...");
-    let wim = iso.wim_path();
-    wuboot_image::apply_image(&wim, edition.index, &vhd_drive)
-        .map_err(|e| e.to_string())?;
+    // Deploy image — NT5 uses winnt32/robocopy, NT6+ uses DISM
+    match iso.iso_type() {
+        wuboot_image::IsoType::Nt5 => {
+            emit("apply", 35, "Deploying NT5 setup files...");
+            let i386 = iso.i386_path();
+            wuboot_image::nt5::deploy_nt5(&i386, &vhd_drive)
+                .or_else(|_| {
+                    emit("apply", 40, "Falling back to file copy...");
+                    wuboot_image::nt5::copy_i386_to_vhd(&i386, &vhd_drive)
+                })
+                .map_err(|e| e.to_string())?;
+        }
+        wuboot_image::IsoType::Nt6 => {
+            emit("apply", 35, "Applying Windows image (this may take several minutes)...");
+            let wim = iso.wim_path();
+            wuboot_image::apply_image(&wim, edition.index, &vhd_drive)
+                .map_err(|e| e.to_string())?;
 
-    // Inject SVBus driver if needed (Win7 Home/Pro, Vista)
+            emit("boot", 75, "Setting up boot files...");
+            wuboot_image::dism::setup_boot(&vhd_drive).map_err(|e| e.to_string())?;
+        }
+    }
+
+    // Inject SVBus driver if needed (XP/2000, Win7 Home/Pro, Vista)
     if backend.name() == "grub4dos" {
-        emit("svbus", 75, "Injecting SVBus driver...");
+        emit("svbus", 80, "Injecting SVBus driver...");
         Grub4dosBackend::inject_svbus_if_needed(&vhd_drive, &guest)
             .map_err(|e| e.to_string())?;
     }
-
-    // Boot files
-    emit("boot", 80, "Setting up boot files...");
-    wuboot_image::dism::setup_boot(&vhd_drive).map_err(|e| e.to_string())?;
 
     // Dismount VHD
     emit("dismount", 85, "Dismounting VHD...");

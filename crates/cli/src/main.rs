@@ -102,7 +102,7 @@ fn cmd_probe() -> wuboot_core::Result<()> {
     println!("  - Win 8/8.1/10/11:          Native VHDX boot");
     println!("  - Win 7 Ultimate/Enterprise: Native VHD boot");
     println!("  - Win 7 Home/Pro, Vista:     grub4dos + SVBus");
-    println!("  - XP/2000:                   grub4dos + SVBus (Stage 4)");
+    println!("  - XP/2000/2003:               grub4dos + SVBus");
 
     Ok(())
 }
@@ -182,19 +182,32 @@ fn cmd_install(
     println!("Initializing virtual disk...");
     let vhd_drive = wuboot_image::vhd::init_vhd_disk(&vhd_path)?;
 
-    // Apply Windows image
-    println!("Applying Windows image (this may take several minutes)...");
-    let wim = iso_mounted.wim_path();
-    wuboot_image::apply_image(&wim, edition.index, &vhd_drive)?;
+    // Deploy image — NT5 uses winnt32/robocopy, NT6+ uses DISM
+    match iso_mounted.iso_type() {
+        wuboot_image::IsoType::Nt5 => {
+            println!("Deploying NT5 setup files...");
+            let i386 = iso_mounted.i386_path();
+            wuboot_image::nt5::deploy_nt5(&i386, &vhd_drive)
+                .or_else(|_| {
+                    println!("winnt32 failed, falling back to file copy...");
+                    wuboot_image::nt5::copy_i386_to_vhd(&i386, &vhd_drive)
+                })?;
+            println!("XP setup prepared. First boot will run Windows Setup.");
+        }
+        wuboot_image::IsoType::Nt6 => {
+            println!("Applying Windows image (this may take several minutes)...");
+            let wim = iso_mounted.wim_path();
+            wuboot_image::apply_image(&wim, edition.index, &vhd_drive)?;
 
-    // Inject SVBus driver if needed (Win7 Home/Pro, Vista)
+            println!("Setting up boot files...");
+            wuboot_image::dism::setup_boot(&vhd_drive)?;
+        }
+    }
+
+    // Inject SVBus driver if needed (XP/2000, Win7 Home/Pro, Vista)
     if backend.name() == "grub4dos" {
         Grub4dosBackend::inject_svbus_if_needed(&vhd_drive, &guest)?;
     }
-
-    // Set up boot files inside VHD
-    println!("Setting up boot files...");
-    wuboot_image::dism::setup_boot(&vhd_drive)?;
 
     // Dismount VHD before BCD changes
     println!("Dismounting VHD...");

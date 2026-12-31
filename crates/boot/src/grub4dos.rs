@@ -15,7 +15,11 @@ pub struct Grub4dosBackend;
 
 impl Grub4dosBackend {
     fn needs_svbus(guest: &GuestInfo) -> bool {
-        // Win7 Home/Pro and Vista lack native VHD boot driver — SVBus provides virtual SCSI
+        // NT5 (XP/2000/2003) always needs SVBus
+        if guest.version_major < 6 {
+            return true;
+        }
+        // Win7 Home/Pro and Vista lack native VHD boot driver
         guest.version_major == 6
             && !guest.edition_name.contains("Ultimate")
             && !guest.edition_name.contains("Enterprise")

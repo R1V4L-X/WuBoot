@@ -13,6 +13,14 @@ pub struct Edition {
     pub version_major: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IsoType {
+    /// NT6+ (Vista, 7, 8, 10, 11) — has sources\install.wim or .esd
+    Nt6,
+    /// NT5 (XP, 2000, 2003) — has i386 folder
+    Nt5,
+}
+
 #[derive(Debug, Clone)]
 pub struct IsoInfo {
     pub path: PathBuf,
@@ -54,6 +62,15 @@ impl MountedIso {
         })
     }
 
+    pub fn iso_type(&self) -> IsoType {
+        let sources = PathBuf::from(format!("{}:\\sources", self.drive_letter));
+        if sources.exists() {
+            IsoType::Nt6
+        } else {
+            IsoType::Nt5
+        }
+    }
+
     pub fn wim_path(&self) -> PathBuf {
         let install_wim = PathBuf::from(format!("{}:\\sources\\install.wim", self.drive_letter));
         if install_wim.exists() {
@@ -62,7 +79,22 @@ impl MountedIso {
         PathBuf::from(format!("{}:\\sources\\install.esd", self.drive_letter))
     }
 
+    pub fn i386_path(&self) -> PathBuf {
+        let amd64 = PathBuf::from(format!("{}:\\AMD64", self.drive_letter));
+        if amd64.exists() {
+            return amd64;
+        }
+        PathBuf::from(format!("{}:\\I386", self.drive_letter))
+    }
+
     pub fn list_editions(&self) -> Result<Vec<Edition>> {
+        match self.iso_type() {
+            IsoType::Nt6 => self.list_editions_nt6(),
+            IsoType::Nt5 => self.list_editions_nt5(),
+        }
+    }
+
+    fn list_editions_nt6(&self) -> Result<Vec<Edition>> {
         let wim = self.wim_path();
         let output = Command::new("dism")
             .args([
@@ -82,6 +114,28 @@ impl MountedIso {
             return Err(Error::NoEditions);
         }
         Ok(editions)
+    }
+
+    fn list_editions_nt5(&self) -> Result<Vec<Edition>> {
+        let i386 = self.i386_path();
+        if !i386.exists() {
+            return Err(Error::NoEditions);
+        }
+
+        let is_amd64 = i386.to_string_lossy().contains("AMD64");
+        let (name, version) = detect_nt5_version(&i386);
+
+        Ok(vec![Edition {
+            index: 1,
+            name,
+            description: if is_amd64 {
+                "64-bit".to_string()
+            } else {
+                "32-bit".to_string()
+            },
+            size_bytes: 0,
+            version_major: version,
+        }])
     }
 
     pub fn unmount(&self) -> Result<()> {
@@ -162,4 +216,41 @@ fn parse_major_version(version: &str) -> u32 {
         .next()
         .and_then(|s| s.parse().ok())
         .unwrap_or(10)
+}
+
+fn detect_nt5_version(i386_path: &Path) -> (String, u32) {
+    // Try to read the product name from txtsetup.sif
+    let sif = i386_path.join("txtsetup.sif");
+    if let Ok(content) = std::fs::read_to_string(&sif) {
+        for line in content.lines() {
+            let lower = line.to_lowercase();
+            if lower.contains("productname") || lower.contains("product name") {
+                if lower.contains("xp") || lower.contains("experience") {
+                    return ("Windows XP".to_string(), 5);
+                }
+                if lower.contains("2003") || lower.contains("server 2003") {
+                    return ("Windows Server 2003".to_string(), 5);
+                }
+                if lower.contains("2000") {
+                    return ("Windows 2000".to_string(), 5);
+                }
+            }
+        }
+    }
+
+    // Fallback: check for XP-era marker files
+    let setupp = i386_path.join("setupp.ini");
+    if setupp.exists() {
+        if let Ok(content) = std::fs::read_to_string(&setupp) {
+            // XP Pro PID has specific patterns
+            if content.contains("69712") || content.contains("55034") {
+                return ("Windows XP Professional".to_string(), 5);
+            }
+            if content.contains("55274") || content.contains("69713") {
+                return ("Windows XP Home".to_string(), 5);
+            }
+        }
+    }
+
+    ("Windows NT5".to_string(), 5)
 }
