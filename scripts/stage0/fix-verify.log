@@ -1,0 +1,37 @@
+﻿VM stopped
+Snapshots removed
+Main disk: D:\WuBoot-VMs\Disks\WuBoot-Spike-Win11.vhdx
+VHD mounted as disk 4
+Clear-Disk skipped (disk was raw)
+Disk initialized GPT
+EFI partition: E:
+MSR partition created
+Windows partition: G:
+ISO mounted as H:
+Image: H:\sources\install.wim
+Available editions:
+  [1] Windows 11 Home
+  [2] Windows 11 Home N
+  [3] Windows 11 Home Single Language
+  [4] Windows 11 Education
+  [5] Windows 11 Education N
+  [6] Windows 11 Pro
+  [7] Windows 11 Pro N
+  [8] Windows 11 Pro Education
+  [9] Windows 11 Pro Education N
+  [10] Windows 11 Pro for Workstations
+  [11] Windows 11 Pro N for Workstations
+Selected: [6] Windows 11 Pro
+Applying image (this takes a few minutes)...
+Image applied successfully
+Running: bcdboot G:\Windows /s E: /f UEFI
+bcdboot result: Boot files successfully created.
+ISO dismounted
+VHD dismounted
+Boot order: HDD first
+Snapshot created
+VM started
+Console opened
+
+=== Windows 11 Pro applied via DISM ===
+First boot will run specialize + OOBE

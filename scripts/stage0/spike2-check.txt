@@ -1,0 +1,8 @@
+﻿VM State: Running
+VM stopped for check
+Drive: E:
+spike-test.vhd: 9352 MB - EXISTS
+grldr: OK
+grldr.mbr: OK
+setup-boot.ps1: OK
+VM restarted

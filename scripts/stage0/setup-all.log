@@ -1,0 +1,69 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261231124702
+Username: R1V4L-PC\Vali
+RunAs User: R1V4L-PC\Vali
+Configuration Name: 
+Machine: R1V4L-PC (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File D:\WuBoot\scripts\stage0\setup-all.ps1
+Process ID: 22596
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is D:\WuBoot\scripts\stage0\setup-all.log
+Creating directories...
+Creating internal switch: WuBoot-Internal
+
+=== Creating: WuBoot-Spike-Win11 ===
+  Purpose: Spike 1: Win11 native VHDX boot
+  Gen2, 4GB RAM, 60GB disk
+  Attaching ISO: I:\ISOs\Win11.iso
+  Snapshot 'Clean' created
+
+=== Creating: WuBoot-Spike-Win7 ===
+  Purpose: Spike 2: Win7 Home + SVBus + grub4dos
+  Gen1, 2GB RAM, 40GB disk
+  Attaching ISO: I:\ISOs\Win7.iso
+  Snapshot 'Clean' created
+
+=== Creating: WuBoot-Spike-WinXP ===
+  Purpose: Spike 3: XP + SVBus + grub4dos
+  Gen1, 1GB RAM, 20GB disk
+  Attaching ISO: I:\ISOs\WinXP.iso
+  Snapshot 'Clean' created
+
+=== Creating: WuBoot-Spike-ReBIOS ===
+  Purpose: Spike 4: XP via ReBIOS (host: Win11, nested virt)
+  Gen2, 4GB RAM, 60GB disk
+  Enabling nested virtualization...
+  Attaching ISO: I:\ISOs\Win11.iso
+  Snapshot 'Clean' created
+
+
+=== VM Summary ===
+
+Name                Generation State RAM_GB Status
+----                ---------- ----- ------ ------
+WuBoot-Spike-ReBIOS          2   Off      4 Operating normally
+WuBoot-Spike-Win11           2   Off      4 Operating normally
+WuBoot-Spike-Win7            1   Off      2 Operating normally
+WuBoot-Spike-WinXP           1   Off      1 Operating normally
+
+
+
+=== Next Steps ===
+1. Open Hyper-V Manager
+2. Connect to each VM and install the OS from the attached ISO
+3. After each OS install, take a snapshot named 'OS installed'
+4. Copy the spike scripts from D:\WuBoot\scripts\stage0\inner\ into each VM
+5. Run the corresponding spike script inside each VM
+**********************
+Windows PowerShell transcript end
+End time: 20261231124716
+**********************
