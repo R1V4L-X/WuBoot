@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Spike 2: Windows 7 Home boot from VHD via grub4dos + SVBus.

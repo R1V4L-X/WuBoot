@@ -8,9 +8,9 @@ $ErrorActionPreference = 'Stop'
 
 $xpVmName  = 'WuBoot-Spike-XP'
 $w7VmName  = 'WuBoot-Spike-Win7'
-$xpVhd     = 'D:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
-$svbusDir  = 'D:\WuBoot\third-party\bin\svbus'
-$grubDir   = 'D:\WuBoot\third-party\bin\grub4dos'
+$xpVhd     = 'I:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
+$svbusDir  = 'I:\WuBoot\third-party\bin\svbus'
+$grubDir   = 'I:\WuBoot\third-party\bin\grub4dos'
 
 # --- Stop both VMs ---
 foreach ($vm in @($xpVmName, $w7VmName)) {

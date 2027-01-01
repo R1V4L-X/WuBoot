@@ -6,4 +6,4 @@ $r = Invoke-Command -VMName 'WuBoot-Spike-Win11' -Credential $cred -ScriptBlock 
     $r2 = & bcdedit /enum '{bootmgr}' 2>&1
     return @("displayorder add: $r1", "") + $r2
 }
-$r | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
+$r | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8

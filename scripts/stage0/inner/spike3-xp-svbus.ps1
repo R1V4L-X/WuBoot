@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Spike 3: Windows XP boot from VHD via grub4dos + SVBus.
@@ -147,13 +147,10 @@ if (Test-Path "${vhdLetter}:\Windows\System32\config\SYSTEM") {
     Write-Host "No XP installation found on ${vhdLetter}: — install XP first" -ForegroundColor Red
 }
 
-Write-Host @"
-
-=== Phase 4: Set up grub4dos ===" -ForegroundColor Cyan
+Write-Host "`n=== Phase 4: Set up grub4dos ===" -ForegroundColor Cyan
 
 # Same grub4dos setup as spike 2
-Write-Host "
-Setting up grub4dos (same approach as Spike 2)..."
+Write-Host "Setting up grub4dos (same approach as Spike 2)..."
 
 if (Test-Path "$Grub4dosDir\grldr") {
     Copy-Item "$Grub4dosDir\grldr" "C:\grldr" -Force

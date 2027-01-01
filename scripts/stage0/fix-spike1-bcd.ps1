@@ -35,5 +35,5 @@ $result = Invoke-Command -VMName $vmName -Credential $cred -ScriptBlock {
     return $out
 }
 
-$result | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
+$result | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
 $result | ForEach-Object { Write-Output $_ }

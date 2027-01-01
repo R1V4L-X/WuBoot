@@ -40,4 +40,4 @@ try {
     $log += "ERROR: $_"
 }
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8

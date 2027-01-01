@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $vmName = 'WuBoot-Spike-Win11'
-$answerDisk = 'D:\WuBoot-VMs\Disks\WuBoot-AnswerFile.vhdx'
+$answerDisk = 'I:\WuBoot-VMs\Disks\WuBoot-AnswerFile.vhdx'
 $log = @()
 
 $autounattendXml = @'
@@ -233,4 +233,4 @@ try {
     $log += "ERROR: $_"
 }
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8

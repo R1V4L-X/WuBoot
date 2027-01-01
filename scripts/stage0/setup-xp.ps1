@@ -3,9 +3,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $vmName  = 'WuBoot-Spike-XP'
-$vhdPath = 'D:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
+$vhdPath = 'I:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
 $isoPath = 'I:\ISOs\WinXP.iso'
-$vmDir   = 'D:\Hyper-V\WuBoot-Spike-XP'
+$vmDir   = 'I:\Hyper-V\WuBoot-Spike-XP'
 
 # Clean up old VM if exists
 $old = Get-VM -Name $vmName -ErrorAction SilentlyContinue

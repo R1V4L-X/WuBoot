@@ -26,14 +26,14 @@ New-Item -Path "${vmLetter}:\WuBoot-Spike\svbus" -ItemType Directory -Force | Ou
 New-Item -Path "${vmLetter}:\WuBoot-Spike\grub4dos" -ItemType Directory -Force | Out-Null
 
 # Copy SVBus + grub4dos
-Copy-Item "D:\WuBoot\third-party\bin\svbus\*" "${vmLetter}:\WuBoot-Spike\svbus\" -Force
-Copy-Item "D:\WuBoot\third-party\bin\grub4dos\grldr" "${vmLetter}:\WuBoot-Spike\grub4dos\" -Force
-Copy-Item "D:\WuBoot\third-party\bin\grub4dos\grldr.mbr" "${vmLetter}:\WuBoot-Spike\grub4dos\" -Force
-Copy-Item "D:\WuBoot\third-party\bin\grub4dos\grldr" "${vmLetter}:\grldr" -Force
-Copy-Item "D:\WuBoot\third-party\bin\grub4dos\grldr.mbr" "${vmLetter}:\grldr.mbr" -Force
+Copy-Item "I:\WuBoot\third-party\bin\svbus\*" "${vmLetter}:\WuBoot-Spike\svbus\" -Force
+Copy-Item "I:\WuBoot\third-party\bin\grub4dos\grldr" "${vmLetter}:\WuBoot-Spike\grub4dos\" -Force
+Copy-Item "I:\WuBoot\third-party\bin\grub4dos\grldr.mbr" "${vmLetter}:\WuBoot-Spike\grub4dos\" -Force
+Copy-Item "I:\WuBoot\third-party\bin\grub4dos\grldr" "${vmLetter}:\grldr" -Force
+Copy-Item "I:\WuBoot\third-party\bin\grub4dos\grldr.mbr" "${vmLetter}:\grldr.mbr" -Force
 
 # Copy inner spike script
-Copy-Item "D:\WuBoot\scripts\stage0\run-spike2-inner.ps1" "${vmLetter}:\WuBoot-Spike\run-spike2.ps1" -Force
+Copy-Item "I:\WuBoot\scripts\stage0\run-spike2-inner.ps1" "${vmLetter}:\WuBoot-Spike\run-spike2.ps1" -Force
 
 # Attach DVD
 $dvd = Get-VMDvdDrive -VMName $vmName -ErrorAction SilentlyContinue

@@ -26,4 +26,4 @@ if (Test-Path "${vmLetter}:\WuBoot-Spike\setup-boot.ps1") { $out += "setup-boot.
 Dismount-VHD -Path $mainDisk
 Start-VM -Name $vmName
 $out += "VM restarted"
-$out | Out-File "D:\WuBoot\scripts\stage0\spike2-check.txt" -Encoding utf8
+$out | Out-File "I:\WuBoot\scripts\stage0\spike2-check.txt" -Encoding utf8

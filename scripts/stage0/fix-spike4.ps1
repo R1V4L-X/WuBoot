@@ -3,7 +3,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $vmName = 'WuBoot-Spike-ReBIOS'
-$rebios = 'D:\WuBoot\third-party\bin\rebios\rebios.efi'
+$rebios = 'I:\WuBoot\third-party\bin\rebios\rebios.efi'
 
 # Stop VM
 $vm = Get-VM -Name $vmName
@@ -61,4 +61,4 @@ if (-not $efiPart) {
 Dismount-VHD -Path $vhdPath
 Start-VM -Name $vmName
 $out += "VM restarted"
-$out | Out-File "D:\WuBoot\scripts\stage0\spike4-check.txt" -Encoding utf8
+$out | Out-File "I:\WuBoot\scripts\stage0\spike4-check.txt" -Encoding utf8

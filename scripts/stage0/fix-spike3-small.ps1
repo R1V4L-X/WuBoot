@@ -3,8 +3,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $w7VmName = 'WuBoot-Spike-Win7'
-$xpVhd    = 'D:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
-$svbusDir = 'D:\WuBoot\third-party\bin\svbus'
+$xpVhd    = 'I:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
+$svbusDir = 'I:\WuBoot\third-party\bin\svbus'
 
 # Stop VMs
 foreach ($vm in @($w7VmName, 'WuBoot-Spike-XP')) {

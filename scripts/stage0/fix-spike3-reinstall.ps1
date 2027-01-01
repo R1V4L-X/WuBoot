@@ -37,7 +37,7 @@ New-VHD -Path $spikeVhd -SizeBytes 3GB -Fixed | Out-Null
 Write-Output "VHD created on Win7 disk"
 
 # Copy VHD to temp location for XP installation
-$tempVhd = 'D:\Hyper-V\xp-spike-temp.vhd'
+$tempVhd = 'I:\Hyper-V\xp-spike-temp.vhd'
 if (Test-Path $tempVhd) { Remove-Item $tempVhd -Force }
 Copy-Item $spikeVhd $tempVhd
 Write-Output "VHD copied to temp location for install"
@@ -47,7 +47,7 @@ Dismount-VHD -Path $w7Disk
 Write-Output "Win7 disk dismounted"
 
 # Create temp Gen1 VM with the VHD
-$tempDir = 'D:\Hyper-V\XP-VHD-Install'
+$tempDir = 'I:\Hyper-V\XP-VHD-Install'
 if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force }
 New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 New-VM -Name $vmName -MemoryStartupBytes 512MB -VHDPath $tempVhd -Generation 1 -Path $tempDir | Out-Null

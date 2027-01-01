@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Spike 2: grub4dos + SVBus VHD boot on Windows 7.
@@ -75,7 +75,7 @@ timeout /t 5
     $log += "VM started — spike will run at next login"
     $log += ""
     $log += "Waiting for spike to complete (up to 10 minutes)..."
-    $log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
+    $log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
 
     # Open console
     vmconnect.exe localhost $vmName
@@ -116,5 +116,5 @@ timeout /t 5
     $log += $_.ScriptStackTrace
 }
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
 Write-Output ($log -join "`n")

@@ -8,10 +8,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $vmName   = 'WuBoot-Spike-ReBIOS'
-$vmDir    = 'D:\Hyper-V\WuBoot-Spike-ReBIOS'
+$vmDir    = 'I:\Hyper-V\WuBoot-Spike-ReBIOS'
 $vhdPath  = "$vmDir\ReBIOS-Disk.vhdx"
-$rebios   = 'D:\WuBoot\third-party\bin\rebios\rebios.efi'
-$grubDir  = 'D:\WuBoot\third-party\bin\grub4dos'
+$rebios   = 'I:\WuBoot\third-party\bin\rebios\rebios.efi'
+$grubDir  = 'I:\WuBoot\third-party\bin\grub4dos'
 
 # Clean up old VM
 $old = Get-VM -Name $vmName -ErrorAction SilentlyContinue

@@ -84,7 +84,7 @@ try {
 
     # Apply image
     $log += "Applying image..."
-    $log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
+    $log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
 
     Expand-WindowsImage -ImagePath $wimPath -Index $imageIndex -ApplyPath "${winLetter}:\" -Verify
     $log += "Image applied successfully"
@@ -137,5 +137,5 @@ try {
 
 try { Dismount-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue } catch {}
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike2-results.log" -Encoding utf8
 Write-Output ($log -join "`n")

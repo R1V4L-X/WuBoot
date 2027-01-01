@@ -19,8 +19,8 @@ Start-Transcript -Path $logFile -Force
 try {
 
 # --- Configuration ---
-$VMPath    = "D:\WuBoot-VMs"
-$VHDPath   = "D:\WuBoot-VMs\Disks"
+$VMPath    = "I:\WuBoot-VMs"
+$VHDPath   = "I:\WuBoot-VMs\Disks"
 $VMSwitch  = "WuBoot-Internal"
 
 $ISO_Win11 = "I:\ISOs\Win11.iso"
@@ -141,7 +141,7 @@ Write-Host "`n=== Next Steps ===" -ForegroundColor Green
 Write-Host "1. Open Hyper-V Manager"
 Write-Host "2. Connect to each VM and install the OS from the attached ISO"
 Write-Host "3. After each OS install, take a snapshot named 'OS installed'"
-Write-Host "4. Copy the spike scripts from D:\WuBoot\scripts\stage0\inner\ into each VM"
+Write-Host "4. Copy the spike scripts from I:\WuBoot\scripts\stage0\inner\ into each VM"
 Write-Host "5. Run the corresponding spike script inside each VM"
 
 } finally {

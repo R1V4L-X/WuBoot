@@ -47,7 +47,7 @@ try {
     $log += ""
 
     # Flush intermediate log
-    $log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
+    $log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
 
     $spikeResult = Invoke-Command -VMName $vmName -Credential $cred -ScriptBlock {
         $out = @()
@@ -207,5 +207,5 @@ detach vdisk
     $log += $_.ScriptStackTrace
 }
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\spike1-results.log" -Encoding utf8
 Write-Output ($log -join "`n")

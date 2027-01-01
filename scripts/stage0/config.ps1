@@ -9,8 +9,8 @@ $Script:ISO_WinXP   = "I:\ISOs\WinXP.iso"
 
 # --- Hyper-V VM settings ---
 $Script:VMSwitch    = "WuBoot-Internal"
-$Script:VMPath      = "D:\WuBoot-VMs"
-$Script:VHDPath     = "D:\WuBoot-VMs\Disks"
+$Script:VMPath      = "I:\WuBoot-VMs"
+$Script:VHDPath     = "I:\WuBoot-VMs\Disks"
 
 # --- VM names ---
 $Script:VM_Win11    = "WuBoot-Spike-Win11"
@@ -30,7 +30,7 @@ $Script:Disk_WinXP  = 20GB
 $Script:Disk_ReBIOS = 60GB
 
 # --- Third-party tools (download separately, see third-party/README.md) ---
-$Script:ToolsDir    = "D:\WuBoot\third-party\bin"
+$Script:ToolsDir    = "I:\WuBoot\third-party\bin"
 $Script:Grub4dos    = "$ToolsDir\grub4dos"
 $Script:SVBusDir    = "$ToolsDir\svbus"
 $Script:ReBIOSDir   = "$ToolsDir\rebios"

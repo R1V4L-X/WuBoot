@@ -19,4 +19,4 @@ if ($efi.DriveLetter) {
     Get-ChildItem "${el}:\" -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $result += "  $($_.FullName)" }
 }
 Dismount-VHD -Path $vhdPath
-$result | Out-File "D:\WuBoot\scripts\stage0\spike4-check.txt" -Encoding utf8
+$result | Out-File "I:\WuBoot\scripts\stage0\spike4-check.txt" -Encoding utf8

@@ -9,7 +9,7 @@ $vm = Get-VM -Name $vmName
 if ($vm.State -ne 'Off') { Stop-VM -Name $vmName -TurnOff -Force; Start-Sleep 3 }
 
 # Check XP VHD actual size
-$xpVhd = 'D:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
+$xpVhd = 'I:\Hyper-V\WuBoot-Spike-XP\XP-Disk.vhd'
 $xpSize = [math]::Round((Get-Item $xpVhd).Length / 1MB)
 Write-Output "XP VHD actual size: ${xpSize} MB"
 

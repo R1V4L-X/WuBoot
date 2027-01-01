@@ -101,7 +101,7 @@ try {
 
     # Apply image with DISM
     $log += "Applying image (this takes a few minutes)..."
-    $log | Out-File -FilePath "D:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
+    $log | Out-File -FilePath "I:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
 
     Expand-WindowsImage -ImagePath $wimPath -Index $imageIndex -ApplyPath "${winLetter}:\" -Verify
     $log += "Image applied successfully"
@@ -151,4 +151,4 @@ try {
 # Always try to clean up mounts on error
 try { Dismount-DiskImage -ImagePath $isoPath -ErrorAction SilentlyContinue } catch {}
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8

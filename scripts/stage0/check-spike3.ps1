@@ -23,4 +23,4 @@ if ($w7.State -eq 'Running') {
     Start-VM -Name 'WuBoot-Spike-Win7'
     $out += "VM started"
 }
-$out | Out-File "D:\WuBoot\scripts\stage0\spike3-check.txt" -Encoding utf8
+$out | Out-File "I:\WuBoot\scripts\stage0\spike3-check.txt" -Encoding utf8

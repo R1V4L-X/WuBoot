@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Spike 4: Windows XP via ReBIOS in a Gen2 (UEFI) VM.

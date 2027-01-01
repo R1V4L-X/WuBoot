@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Checks all prerequisites for Stage 0 spikes.
@@ -64,20 +64,14 @@ Test-Item "Windows XP ISO: $ISO_WinXP"  (Test-Path $ISO_WinXP)  "Download WinXP 
 
 # 4. Disk space
 Write-Host "`n--- Disk Space ---"
-$dDrive = Get-Volume -DriveLetter D -ErrorAction SilentlyContinue
-if ($dDrive) {
-    $freeGB = [math]::Round($dDrive.SizeRemaining / 1GB, 1)
-    Test-Item "D: drive free space: ${freeGB} GB (need ~200 GB for all VMs)" `
+$vmDrive = Get-Volume -DriveLetter I -ErrorAction SilentlyContinue
+if ($vmDrive) {
+    $freeGB = [math]::Round($vmDrive.SizeRemaining / 1GB, 1)
+    Test-Item "I: drive free space: ${freeGB} GB (need ~200 GB for all VMs)" `
         ($freeGB -ge 200) `
-        "Free up space on D: or change `$VMPath in config.ps1"
+        "Free up space on I: or change `$VMPath in config.ps1"
 } else {
-    Write-Host "  [WARN] D: drive not found — update VMPath in config.ps1" -ForegroundColor Yellow
-}
-
-$iDrive = Get-Volume -DriveLetter I -ErrorAction SilentlyContinue
-if ($iDrive) {
-    $freeGB = [math]::Round($iDrive.SizeRemaining / 1GB, 1)
-    Write-Host "  I: drive free space: ${freeGB} GB" -ForegroundColor Gray
+    Write-Host "  [WARN] I: drive not found — update VMPath in config.ps1" -ForegroundColor Yellow
 }
 
 # 5. Third-party tools

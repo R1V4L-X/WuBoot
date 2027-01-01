@@ -3,8 +3,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $vmName  = 'WuBoot-Spike-Win11'
-$vmPath  = 'D:\WuBoot-VMs'
-$vhdPath = 'D:\WuBoot-VMs\Disks'
+$vmPath  = 'I:\WuBoot-VMs'
+$vhdPath = 'I:\WuBoot-VMs\Disks'
 $isoPath = 'I:\ISOs\Win11.iso'
 $switch  = 'WuBoot-Internal'
 $log = @()
@@ -76,4 +76,4 @@ try {
     $log += "ERROR: $_"
 }
 
-$log | Out-File -FilePath "D:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
+$log | Out-File -FilePath "I:\WuBoot\scripts\stage0\fix-verify.log" -Encoding utf8
